@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Site status</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f7b63'/%3E%3Cpath d='M5 17h5l3-8 5 14 3-6h6' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #e9eef2; --surface: #fbfcfd; --ink: #13212e; --muted: #566676; --line: #c7d2da;
+  --up: #0f7b63; --down: #c0392b; --warn: #a65f00; --idle: #8a98a5;
+  --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0e161d; --surface: #15212b; --ink: #e6edf2; --muted: #93a4b2; --line: #28384a;
+          --up: #3dd6a7; --down: #ff6b5e; --warn: #f0b04a; --idle: #6d7f8e; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink); font: 400 1rem/1.5 var(--font);
+  padding: max(1.25rem, env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right))
+           max(2rem, env(safe-area-inset-bottom)) max(1.25rem, env(safe-area-inset-left));
+}
+.wrap { max-width: 72rem; margin: 0 auto; }
+header { padding: clamp(1rem, 4vw, 2.5rem) 0 clamp(1.25rem, 3vw, 2rem); }
+h1 { margin: 0; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05;
+     font-size: clamp(2rem, 1rem + 5vw, 3.75rem); text-wrap: balance; }
+h1.up { color: var(--up); } h1.down { color: var(--down); } h1.warn { color: var(--warn); }
+.meta { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin: 0.9rem 0 0; color: var(--muted); font-size: 0.95rem; }
+.meta strong { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-left: 6px solid var(--idle);
+        border-radius: 4px; padding: 1.1rem 1.25rem 1.25rem; min-width: 0; }
+.card.up { border-left-color: var(--up); } .card.down { border-left-color: var(--down); } .card.warning { border-left-color: var(--warn); }
+.top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.site { font-weight: 600; font-size: 1.05rem; color: var(--ink); text-decoration: none; overflow-wrap: anywhere; }
+.site:hover { text-decoration: underline; }
+a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; border-radius: 2px; }
+.state { font-weight: 600; font-size: 0.9rem; white-space: nowrap; color: var(--idle); }
+.up .state { color: var(--up); } .down .state { color: var(--down); } .warning .state { color: var(--warn); }
+.speed { margin: 1rem 0 0.15rem; font-size: 2.5rem; line-height: 1; font-weight: 700; letter-spacing: -0.03em;
+         font-variant-numeric: tabular-nums; }
+.speed small { font-size: 1rem; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 0.25rem; }
+.detail { margin: 0 0 1rem; color: var(--muted); font-size: 0.9rem; min-height: 1.35em; overflow-wrap: anywhere; }
+.pulse { display: flex; align-items: flex-end; gap: 2px; height: 2.75rem; }
+.pulse i { flex: 1 1 0; min-width: 2px; background: var(--up); border-radius: 1px; opacity: 0.85; transition: height 0.3s; }
+.pulse i.bad { background: var(--down); opacity: 1; height: 100% !important; }
+.pulse i.empty { background: var(--line); height: 12% !important; opacity: 1; }
+.pulse-label { display: flex; justify-content: space-between; margin-top: 0.4rem; color: var(--muted); font-size: 0.8rem; }
+h2 { font-size: 1.25rem; letter-spacing: -0.01em; margin: clamp(2rem, 5vw, 3rem) 0 0.75rem; }
+.events { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.events li { display: grid; grid-template-columns: 11.5rem 6.5rem 1fr; gap: 0.25rem 1rem; padding: 0.8rem 0;
+             border-bottom: 1px solid var(--line); align-items: baseline; }
+.events time { font: 0.85rem var(--mono); color: var(--muted); }
+.events .kind { font-weight: 600; } .events .kind.site_down { color: var(--down); } .events .kind.site_recovered { color: var(--up); }
+.events p { margin: 0; overflow-wrap: anywhere; }
+.events .undelivered { color: var(--warn); font-size: 0.85rem; display: block; }
+.empty-note { color: var(--muted); margin: 0; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+.banner { background: var(--surface); border: 1px solid var(--warn); border-left-width: 6px; border-radius: 4px;
+          padding: 0.8rem 1rem; margin: 0 0 1rem; }
+[hidden] { display: none !important; }
+@media (max-width: 40rem) {
+  .events li { grid-template-columns: 1fr auto; }
+  .events p { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .pulse i { transition: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="headline">Checking sites</h1>
+    <p class="meta">
+      <span>Next check in <strong id="countdown">-</strong></span>
+      <span>Checks run every <strong id="interval">-</strong></span>
+      <span>Alert after <strong id="threshold">-</strong> failed checks in a row</span>
+    </p>
+  </header>
+  <div class="banner" id="webhook-banner" role="status" hidden>
+    No webhook is set. Alerts are written to the log but not delivered. Set WEBHOOK_URL in .env and restart.
+  </div>
+  <main>
+    <section class="grid" id="sites" aria-label="Monitored websites" aria-live="polite"></section>
+    <h2>Alerts sent</h2>
+    <ol class="events" id="events" aria-live="polite"></ol>
+    <p class="empty-note" id="no-events">No alerts yet. A site raises one alert when it fails its checks in a row, and one more when it recovers.</p>
+  </main>
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+let clockSkew = 0, nextCheck = null;
+
+const fmtDuration = (s) => (s % 60 === 0 && s >= 60) ? (s / 60) + (s === 60 ? " minute" : " minutes") : s + " seconds";
+const fmtTime = (iso) => iso ? iso.replace("T", " ").replace("Z", " UTC") : "-";
+function el(tag, cls, text) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderCard(site) {
+  const state = site.status.toLowerCase();
+  const card = el("article", "card " + state);
+  const top = el("div", "top");
+  const link = el("a", "site", site.url.replace(/^https?:\/\//, "").replace(/\/$/, ""));
+  link.href = site.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+  const label = {UP: "Up", DOWN: "Down", WARNING: "Failed once", PENDING: "Waiting"}[site.status] || site.status;
+  top.append(link, el("span", "state", label));
+
+  const speed = el("p", "speed", site.response_time_ms === null ? "-" : String(site.response_time_ms));
+  if (site.response_time_ms !== null) speed.append(el("small", "", "ms"));
+
+  let detail = "First check has not run yet";
+  if (site.last_checked) {
+    detail = site.error ? site.error : "HTTP " + site.http_status;
+    if (site.consecutive_failures) detail += " (" + site.consecutive_failures + " failed in a row)";
+  }
+  const pulse = el("div", "pulse");
+  pulse.setAttribute("role", "img");
+  pulse.setAttribute("aria-label", "Last " + site.history.length + " checks");
+  const times = site.history.filter((h) => h.ms).map((h) => h.ms);
+  const max = Math.max(1, ...times);
+  const slots = 30, pad = Math.max(0, slots - site.history.length);
+  for (let i = 0; i < pad; i++) pulse.append(el("i", "empty"));
+  site.history.forEach((h) => {
+    const bar = el("i", h.ok ? "" : "bad");
+    if (h.ok) bar.style.height = Math.max(18, Math.round((h.ms / max) * 100)) + "%";
+    bar.title = h.ok ? h.ms + " ms" : "Failed";
+    pulse.append(bar);
+  });
+  const foot = el("div", "pulse-label");
+  foot.append(el("span", "", "Older"), el("span", "", "Latest"));
+  card.append(top, speed, el("p", "detail", detail), pulse, foot);
+  return card;
+}
+
+function render(data) {
+  clockSkew = Date.parse(data.generated_at) - Date.now();
+  nextCheck = data.next_check_at ? Date.parse(data.next_check_at) : null;
+  $("interval").textContent = fmtDuration(data.interval_seconds);
+  $("threshold").textContent = data.failure_threshold;
+  $("webhook-banner").hidden = data.webhook_configured;
+
+  const down = data.sites.filter((s) => s.status === "DOWN").length;
+  const warn = data.sites.filter((s) => s.status === "WARNING").length;
+  const pending = data.sites.every((s) => s.status === "PENDING");
+  const h = $("headline");
+  if (pending) { h.textContent = "Running the first checks"; h.className = ""; }
+  else if (down) { h.textContent = down === 1 ? "1 site is down" : down + " sites are down"; h.className = "down"; }
+  else if (warn) { h.textContent = warn === 1 ? "1 site failed a check" : warn + " sites failed a check"; h.className = "warn"; }
+  else { h.textContent = data.sites.length === 1 ? "The site is up" : "All " + data.sites.length + " sites are up"; h.className = "up"; }
+
+  $("sites").replaceChildren(...data.sites.map(renderCard));
+  const list = $("events");
+  list.replaceChildren(...data.events.map((e) => {
+    const li = el("li");
+    li.append(el("time", "", fmtTime(e.timestamp)), el("span", "kind " + e.event, e.event === "site_down" ? "Down" : "Recovered"));
+    const p = el("p", "", e.message);
+    if (!e.delivered) p.append(el("span", "undelivered", "Webhook delivery failed. See the log."));
+    li.append(p);
+    return li;
+  }));
+  $("no-events").hidden = data.events.length > 0;
+}
+
+function tick() {
+  const out = $("countdown");
+  if (!nextCheck) { out.textContent = "-"; return; }
+  const left = Math.max(0, Math.round((nextCheck - (Date.now() + clockSkew)) / 1000));
+  out.textContent = Math.floor(left / 60) + ":" + String(left % 60).padStart(2, "0");
+}
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/status", {cache: "no-store"});
+    if (!res.ok) throw new Error(res.status);
+    render(await res.json());
+  } catch (err) {
+    const h = $("headline");
+    h.textContent = "Can't reach the monitor"; h.className = "warn";
+    $("countdown").textContent = "-";
+    nextCheck = null;
+  }
+}
+refresh();
+setInterval(refresh, 5000);
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
